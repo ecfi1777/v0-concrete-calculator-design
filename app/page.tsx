@@ -6,7 +6,7 @@ import { CalculatorTabs } from '@/components/calculator/calculator-tabs'
 import { AreaSelector } from '@/components/calculator/area-selector'
 import { FootingCalculator } from '@/components/calculator/footing-calculator'
 import { QuantitiesPanel } from '@/components/calculator/quantities-panel'
-import { MobileNav } from '@/components/calculator/mobile-nav'
+import { CalculatorWidget } from '@/components/calculator/calculator-widget'
 import { Area, CalculatorType, Project, RebarConfig, calculatorTypeLabels } from '@/types/calculator'
 import { cn } from '@/lib/utils'
 
@@ -61,13 +61,9 @@ export default function CalculatorPage() {
   // Get current area
   const currentArea = areas.find(a => a.id === activeAreaId && a.calculatorType === activeTab)
 
-  // Get areas for current tab
-  const currentTabAreas = areas.filter(a => a.calculatorType === activeTab)
-
   // Handle tab change
   const handleTabChange = useCallback((tab: CalculatorType) => {
     setActiveTab(tab)
-    // Find first area of this type, or clear selection
     const firstArea = areas.find(a => a.calculatorType === tab)
     setActiveAreaId(firstArea?.id || null)
   }, [areas])
@@ -93,7 +89,6 @@ export default function CalculatorPage() {
   const handleDeleteArea = useCallback((areaId: string) => {
     setAreas(prev => {
       const newAreas = prev.filter(a => a.id !== areaId)
-      // If we deleted the active area, select another
       if (activeAreaId === areaId) {
         const nextArea = newAreas.find(a => a.calculatorType === activeTab)
         setActiveAreaId(nextArea?.id || null)
@@ -114,7 +109,6 @@ export default function CalculatorPage() {
 
   // Save project
   const handleSave = useCallback(() => {
-    // TODO: Implement save to Supabase
     console.log('Saving project...', { projectName, areas })
   }, [projectName, areas])
 
@@ -127,7 +121,6 @@ export default function CalculatorPage() {
 
   // Export
   const handleExport = useCallback(() => {
-    // TODO: Implement PDF/CSV export
     console.log('Exporting...')
   }, [])
 
@@ -145,10 +138,10 @@ export default function CalculatorPage() {
   const renderCalculator = () => {
     if (!currentArea) {
       return (
-        <div className="flex flex-col items-center justify-center h-full py-20">
-          <div className="rounded-full bg-secondary p-6 mb-4">
+        <div className="flex flex-col items-center justify-center py-12">
+          <div className="rounded-full bg-secondary p-4 mb-3">
             <svg
-              className="h-12 w-12 text-muted-foreground"
+              className="h-8 w-8 text-muted-foreground"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -161,17 +154,17 @@ export default function CalculatorPage() {
               />
             </svg>
           </div>
-          <h3 className="text-lg font-medium text-foreground mb-2">
+          <h3 className="text-sm font-medium text-foreground mb-1">
             No {calculatorTypeLabels[activeTab]} Area Selected
           </h3>
-          <p className="text-sm text-muted-foreground mb-4 text-center max-w-sm">
-            Create a new area to start calculating {calculatorTypeLabels[activeTab].toLowerCase()} volumes and materials.
+          <p className="text-xs text-muted-foreground mb-3 text-center max-w-xs">
+            Create a new area to start calculating.
           </p>
           <button
             onClick={handleAddArea}
-            className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
           >
-            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
             Create {calculatorTypeLabels[activeTab]} Area
@@ -180,8 +173,6 @@ export default function CalculatorPage() {
       )
     }
 
-    // For now, only footings has a full implementation
-    // Other calculator types would follow the same pattern
     switch (activeTab) {
       case 'footings':
         return (
@@ -192,10 +183,10 @@ export default function CalculatorPage() {
         )
       default:
         return (
-          <div className="flex flex-col items-center justify-center h-full py-20">
-            <div className="rounded-full bg-secondary p-6 mb-4">
+          <div className="flex flex-col items-center justify-center py-12">
+            <div className="rounded-full bg-secondary p-4 mb-3">
               <svg
-                className="h-12 w-12 text-muted-foreground"
+                className="h-8 w-8 text-muted-foreground"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -208,19 +199,42 @@ export default function CalculatorPage() {
                 />
               </svg>
             </div>
-            <h3 className="text-lg font-medium text-foreground mb-2">
+            <h3 className="text-sm font-medium text-foreground mb-1">
               {calculatorTypeLabels[activeTab]} Calculator
             </h3>
-            <p className="text-sm text-muted-foreground text-center max-w-sm">
-              This calculator is ready to be implemented following the same pattern as footings.
+            <p className="text-xs text-muted-foreground text-center max-w-xs">
+              Coming soon.
             </p>
           </div>
         )
     }
   }
 
+  // Compact quantities display for widget
+  const renderQuantitiesSummary = () => {
+    if (areas.length === 0) {
+      return (
+        <div className="px-4 py-6 text-center">
+          <p className="text-sm text-muted-foreground">No areas yet</p>
+          <p className="text-xs text-muted-foreground">Add segments to see calculations</p>
+        </div>
+      )
+    }
+
+    return (
+      <div className="p-4">
+        <QuantitiesPanel
+          project={project}
+          areas={areas}
+          onEditArea={handleEditArea}
+          onDeleteArea={handleDeleteArea}
+        />
+      </div>
+    )
+  }
+
   return (
-    <div className="flex h-screen flex-col bg-background">
+    <div className="min-h-screen bg-background">
       {/* Header */}
       <Header
         projectName={projectName}
@@ -230,52 +244,80 @@ export default function CalculatorPage() {
         onExport={handleExport}
       />
 
-      {/* Main Content */}
-      <div className="flex flex-1 overflow-hidden">
-        {/* Calculator Panel */}
-        <div
-          className={cn(
-            'flex flex-1 flex-col overflow-hidden',
-            mobileView === 'quantities' && 'hidden md:flex'
-          )}
-        >
-          {/* Calculator Tabs */}
-          <CalculatorTabs activeTab={activeTab} onTabChange={handleTabChange} />
+      {/* Main Content Area - Could contain other content */}
+      <div className="container mx-auto p-4 lg:p-6 space-y-6">
+        {/* You can add other content here above or around the widget */}
+        
+        {/* Calculator Widget - Collapsible */}
+        <CalculatorWidget title="Concrete Calculator" defaultOpen={true}>
+          <div className="flex flex-col lg:flex-row">
+            {/* Calculator Section */}
+            <div className={cn(
+              'flex-1 border-b lg:border-b-0 lg:border-r border-border',
+              mobileView === 'quantities' && 'hidden lg:block'
+            )}>
+              {/* Calculator Tabs */}
+              <CalculatorTabs activeTab={activeTab} onTabChange={handleTabChange} />
 
-          {/* Area Selector */}
-          <AreaSelector
-            areas={areas}
-            activeAreaId={activeAreaId}
-            calculatorType={activeTab}
-            onSelectArea={setActiveAreaId}
-            onAddArea={handleAddArea}
-            onRenameArea={handleRenameArea}
-          />
+              {/* Area Selector */}
+              <AreaSelector
+                areas={areas}
+                activeAreaId={activeAreaId}
+                calculatorType={activeTab}
+                onSelectArea={setActiveAreaId}
+                onAddArea={handleAddArea}
+                onRenameArea={handleRenameArea}
+              />
 
-          {/* Calculator Content */}
-          <div className="flex-1 overflow-y-auto pb-20 md:pb-0">
-            {renderCalculator()}
+              {/* Calculator Content */}
+              <div className="overflow-y-auto">
+                {renderCalculator()}
+              </div>
+            </div>
+
+            {/* Quantities Section */}
+            <div className={cn(
+              'lg:w-80 xl:w-96',
+              mobileView === 'calculator' && 'hidden lg:block'
+            )}>
+              {renderQuantitiesSummary()}
+            </div>
           </div>
-        </div>
 
-        {/* Quantities Panel */}
-        <div
-          className={cn(
-            'w-full border-l border-border md:w-96 lg:w-[420px]',
-            mobileView === 'calculator' && 'hidden md:block'
-          )}
-        >
-          <QuantitiesPanel
-            project={project}
-            areas={areas}
-            onEditArea={handleEditArea}
-            onDeleteArea={handleDeleteArea}
-          />
+          {/* Mobile toggle for widget */}
+          <div className="flex lg:hidden border-t border-border">
+            <button
+              onClick={() => setMobileView('calculator')}
+              className={cn(
+                'flex-1 py-2 text-sm font-medium transition-colors',
+                mobileView === 'calculator'
+                  ? 'bg-primary/10 text-primary'
+                  : 'text-muted-foreground hover:bg-secondary/50'
+              )}
+            >
+              Calculator
+            </button>
+            <button
+              onClick={() => setMobileView('quantities')}
+              className={cn(
+                'flex-1 py-2 text-sm font-medium transition-colors border-l border-border',
+                mobileView === 'quantities'
+                  ? 'bg-primary/10 text-primary'
+                  : 'text-muted-foreground hover:bg-secondary/50'
+              )}
+            >
+              Quantities
+            </button>
+          </div>
+        </CalculatorWidget>
+
+        {/* Placeholder for additional content that could go below the widget */}
+        <div className="rounded-lg border border-dashed border-border p-8 text-center">
+          <p className="text-sm text-muted-foreground">
+            Additional project content can go here
+          </p>
         </div>
       </div>
-
-      {/* Mobile Navigation */}
-      <MobileNav activeView={mobileView} onViewChange={setMobileView} />
     </div>
   )
 }
